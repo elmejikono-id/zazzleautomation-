@@ -15,7 +15,7 @@ A workspace for managing the Zazzle print-on-demand production workflow.
 4. Run `npm run dev`.
 
 ## Current milestone
-Foundation dashboard scaffold. Supabase schema, storage buckets, design management, and browser worker will be added in later milestones.
+Dashboard and Design Library are implemented. Supabase authentication, private design storage, and design metadata are configured. Mockup automation is the next milestone.
 
 ## Security
 Never commit secrets, session cookies, API keys, or Zazzle account credentials.
