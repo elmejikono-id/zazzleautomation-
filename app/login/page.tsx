@@ -20,11 +20,11 @@ function LoginContent() {
   }, [params]);
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase || mode !== "login" || params.get("recovery") === "1") return;
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) router.replace(params.get("next") || "/");
     });
-  }, [supabase, router, params]);
+  }, [supabase, router, params, mode]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
