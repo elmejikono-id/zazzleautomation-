@@ -49,7 +49,6 @@ export async function POST(request: NextRequest) {
     pptx.subject = "Editable artwork text layout";
     pptx.title = "Zazzle Editable Design";
     pptx.company = "Zazzle Automation";
-    pptx.lang = "id-ID";
 
     const slide = pptx.addSlide();
     const base64 = imageBuffer.toString("base64");
