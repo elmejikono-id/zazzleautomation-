@@ -20,7 +20,9 @@ export default function EtsyResearchPage() {
   const [scrapedCount,setScrapedCount]=useState(0);
   const [listings,setListings]=useState<ScrapedListing[]>([]);
   const [selectedIds,setSelectedIds]=useState<string[]>([]);
-  const [loadingListings,setLoadingListings]=useState(true);\n  const [analyzing,setAnalyzing]=useState(false);\n  const [analysis,setAnalysis]=useState<Record<string,unknown>|null>(null);
+  const [loadingListings,setLoadingListings]=useState(true);
+  const [analyzing,setAnalyzing]=useState(false);
+  const [analysis,setAnalysis]=useState<Record<string,unknown>|null>(null);
   const activeUrl=mode==="popular"?popularUrl:newestUrl;
 
   async function loadListings(){
@@ -31,7 +33,21 @@ export default function EtsyResearchPage() {
     setLoadingListings(false);
   }
   useEffect(()=>{void loadListings();},[]);
-  async function analyzeSelected(){\n    if(!selectedIds.length){setNotice("Pilih minimal satu listing terlebih dahulu.");return;}\n    const chosen=listings.filter(row=>selectedIds.includes(row.listing_id));\n    setAnalyzing(true);setNotice("AI sedang menganalisis "+chosen.length+" listing...");setAnalysis(null);\n    try{\n      const response=await fetch("/api/etsy/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({listings:chosen})});\n      const result=await response.json();if(!response.ok)throw new Error(result.error||"SEO analysis gagal.");\n      setAnalysis(result.analysis);\n      const supabase=getSupabaseBrowserClient();const {data:{user}}=await supabase!.auth.getUser();\n      if(user){const {error}=await supabase!.from("etsy_listing_analyses").insert({user_id:user.id,listing_ids:selectedIds,model:result.model,analysis:result.analysis});if(error)throw error;}\n      setNotice("SEO Analysis selesai dan tersimpan. Prompt desain sudah dibuat.");\n    }catch(e){setNotice(e instanceof Error?e.message:"SEO analysis gagal.");}\n    finally{setAnalyzing(false);}\n  }\n  async function toggleSelected(row:ScrapedListing){
+  async function analyzeSelected(){
+    if(!selectedIds.length){setNotice("Pilih minimal satu listing terlebih dahulu.");return;}
+    const chosen=listings.filter(row=>selectedIds.includes(row.listing_id));
+    setAnalyzing(true);setNotice("AI sedang menganalisis "+chosen.length+" listing...");setAnalysis(null);
+    try{
+      const response=await fetch("/api/etsy/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({listings:chosen})});
+      const result=await response.json();if(!response.ok)throw new Error(result.error||"SEO analysis gagal.");
+      setAnalysis(result.analysis);
+      const supabase=getSupabaseBrowserClient();const {data:{user}}=await supabase!.auth.getUser();
+      if(user){const {error}=await supabase!.from("etsy_listing_analyses").insert({user_id:user.id,listing_ids:selectedIds,model:result.model,analysis:result.analysis});if(error)throw error;}
+      setNotice("SEO Analysis selesai dan tersimpan. Prompt desain sudah dibuat.");
+    }catch(e){setNotice(e instanceof Error?e.message:"SEO analysis gagal.");}
+    finally{setAnalyzing(false);}
+  }
+  async function toggleSelected(row:ScrapedListing){
     const supabase=getSupabaseBrowserClient();if(!supabase)return;
     const {data:{user}}=await supabase.auth.getUser();if(!user)return;
     const next=!selectedIds.includes(row.listing_id);
@@ -85,7 +101,8 @@ export default function EtsyResearchPage() {
     try{
       const raw=await file.text();let rows:Record<string,unknown>[];
       if(file.name.toLowerCase().endsWith(".json")){const parsed=JSON.parse(raw);rows=Array.isArray(parsed)?parsed:Array.isArray(parsed.listings)?parsed.listings:[];}
-      else{const lines=raw.split(/\r?\n/).filter(Boolean);const headers=(lines.shift()||"").split(",").map(v=>v.trim().replace(/^"|"$/g,""));rows=lines.map(line=>{const values=line.match(/("([^"]|"")*"|[^,]*)(,|$)/g)?.map(v=>v.replace(/,$/,"").trim().replace(/^"|"$/g,"").replace(/""/g,'"'))||[];return Object.fromEntries(headers.map((h,i)=>[h,values[i]??""]));});}
+      else{const lines=raw.split(/\r?
+/).filter(Boolean);const headers=(lines.shift()||"").split(",").map(v=>v.trim().replace(/^"|"$/g,""));rows=lines.map(line=>{const values=line.match(/("([^"]|"")*"|[^,]*)(,|$)/g)?.map(v=>v.replace(/,$/,"").trim().replace(/^"|"$/g,"").replace(/""/g,'"'))||[];return Object.fromEntries(headers.map((h,i)=>[h,values[i]??""]));});}
       if(!rows.length)throw new Error("File tidak berisi listing valid.");
       const normalized=rows.map(row=>({listing_id:String(row.listing_id??row.listingId??row.id??""),title:String(row.title??row.name??"Untitled listing"),listing_url:String(row.listing_url??row.url??""),shop_name:String(row.shop_name??row.shop??""),image_url:String(row.image_url??row.image??""),price:row.price as string|number,currency:String(row.currency??""),...row})).filter(x=>x.listing_id||x.listing_url) as ScrapedListing[];
       await saveListings(normalized);await loadListings();setNotice(normalized.length+" listing berhasil diimpor.");
