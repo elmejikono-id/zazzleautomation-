@@ -9,7 +9,8 @@ chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
  if(msg.type==="GET_STATE"){sendResponse(state);return true;}
  if(msg.type==="GET_CONFIG"){chrome.storage.local.get("config").then(x=>sendResponse(x.config||DEFAULTS));return true;}
  if(msg.type==="SAVE_CONFIG"){chrome.storage.local.set({config:msg.config}).then(()=>sendResponse({ok:true}));return true;}
- if(msg.type==="START"){runScrape().then(listings=>sendResponse({ok:true,listings})).catch(e=>sendResponse({ok:false,error:e.message}));return true;}\n if(msg.type==="START_FROM_APP"){runScrape(msg.config).then(listings=>sendResponse({ok:true,listings})).catch(e=>sendResponse({ok:false,error:e.message}));return true;}
+ if(msg.type==="START"){runScrape().then(listings=>sendResponse({ok:true,listings})).catch(e=>sendResponse({ok:false,error:e.message}));return true;}
+ if(msg.type==="START_FROM_APP"){runScrape(msg.config).then(listings=>sendResponse({ok:true,listings})).catch(e=>sendResponse({ok:false,error:e.message}));return true;}
  if(msg.type==="EXPORT"){chrome.storage.local.get("listings").then(x=>sendResponse(x.listings||[]));return true;}
  if(msg.type==="CLEAR"){chrome.storage.local.set({listings:[]}).then(()=>sendResponse({ok:true}));return true;}
 });
