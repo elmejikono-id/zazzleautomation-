@@ -6,7 +6,8 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { ArrowUpRight, Bell, CheckCircle2, ChevronRight, CircleHelp, Clock3, CloudUpload, FolderOpen, LayoutDashboard, Menu, Package, Palette, Plus, Settings2, Sparkles, Tags, X, LogOut, Search } from "lucide-react";
 
 const navItems = [
-  { label: "Overview", icon: LayoutDashboard },\n  { label: "Etsy Research", icon: Search },
+  { label: "Overview", icon: LayoutDashboard },
+  { label: "Etsy Research", icon: Search },
   { label: "Design library", icon: Palette },
   { label: "AI Design Studio", icon: Sparkles },
   { label: "Products", icon: Package },
