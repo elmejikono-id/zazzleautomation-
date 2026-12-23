@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
 
     const output = await pptx.write({ outputType: "nodebuffer" });
     const buffer = Buffer.isBuffer(output) ? output : Buffer.from(output as ArrayBuffer);
-    return new Response(buffer, {
+    return new Response(new Uint8Array(buffer), {
       headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
         "Content-Disposition": 'attachment; filename="zazzle-editable-design.pptx"',
