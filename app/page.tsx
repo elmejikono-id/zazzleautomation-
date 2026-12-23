@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight, Bell, CheckCircle2, ChevronRight, CircleHelp, Clock3, CloudUpload, FolderOpen, LayoutDashboard, Menu, Package, Palette, Plus, Settings2, Sparkles, Tags, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { ArrowUpRight, Bell, CheckCircle2, ChevronRight, CircleHelp, Clock3, CloudUpload, FolderOpen, LayoutDashboard, Menu, Package, Palette, Plus, Settings2, Sparkles, Tags, X, LogOut } from "lucide-react";
 
 const navItems = [
   { label: "Overview", icon: LayoutDashboard },
@@ -19,6 +21,7 @@ const stats = [
 ];
 
 export default function Home() {
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeNav, setActiveNav] = useState("Overview");
   return (
@@ -33,7 +36,7 @@ export default function Home() {
       </aside>
       {menuOpen&&<button className="fixed inset-0 z-20 bg-black/20 lg:hidden" onClick={()=>setMenuOpen(false)} aria-label="Close navigation"/>}
       <section className="min-h-screen lg:ml-64">
-        <header className="sticky top-0 z-10 flex h-[76px] items-center justify-between border-b border-slate-200/80 bg-white/90 px-5 backdrop-blur md:px-9"><div className="flex items-center gap-3"><button className="lg:hidden" onClick={()=>setMenuOpen(true)} aria-label="Open menu"><Menu size={21}/></button><div><p className="text-xs text-slate-400">Workspace / {activeNav}</p><h1 className="text-lg font-bold">{activeNav}</h1></div></div><div className="flex items-center gap-3"><span className="hidden items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-forest sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500"/>System ready</span><button className="rounded-full p-2 text-slate-500 hover:bg-slate-100" aria-label="Notifications"><Bell size={18}/></button><div className="flex h-9 w-9 items-center justify-center rounded-full bg-forest text-xs font-bold text-white">ZA</div></div></header>
+        <header className="sticky top-0 z-10 flex h-[76px] items-center justify-between border-b border-slate-200/80 bg-white/90 px-5 backdrop-blur md:px-9"><div className="flex items-center gap-3"><button className="lg:hidden" onClick={()=>setMenuOpen(true)} aria-label="Open menu"><Menu size={21}/></button><div><p className="text-xs text-slate-400">Workspace / {activeNav}</p><h1 className="text-lg font-bold">{activeNav}</h1></div></div><div className="flex items-center gap-3"><span className="hidden items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-forest sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500"/>System ready</span><button className="rounded-full p-2 text-slate-500 hover:bg-slate-100" aria-label="Notifications"><Bell size={18}/></button><button onClick={async()=>{const supabase=getSupabaseBrowserClient();if(supabase)await supabase.auth.signOut();router.replace("/login");}} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"><LogOut size={15}/> Logout</button></div></header>
         <div className="mx-auto max-w-[1440px] px-5 py-8 md:px-9">
           <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-forest">ZAZZLE WORKSPACE</p><h2 className="text-2xl font-bold tracking-tight md:text-3xl">Your production overview</h2><p className="mt-2 text-sm text-slate-500">A clear view of your designs, products, and publishing workflow.</p></div><button onClick={()=>{window.location.href="/design-library"}} className="inline-flex items-center justify-center gap-2 rounded-xl bg-forest px-4 py-2.5 text-sm font-semibold text-white shadow-soft hover:bg-emerald-900"><Plus size={17}/> Add new design</button></div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{stats.map(({label,value,note,icon:Icon})=><div key={label} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-soft"><div className="flex items-center justify-between"><span className="text-sm font-medium text-slate-500">{label}</span><span className="rounded-xl bg-canvas p-2 text-forest"><Icon size={18}/></span></div><p className="mt-5 text-3xl font-bold">{value}</p><p className="mt-1 text-xs text-slate-400">{note}</p></div>)}</div>
