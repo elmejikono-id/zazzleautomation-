@@ -101,8 +101,7 @@ export default function EtsyResearchPage() {
     try{
       const raw=await file.text();let rows:Record<string,unknown>[];
       if(file.name.toLowerCase().endsWith(".json")){const parsed=JSON.parse(raw);rows=Array.isArray(parsed)?parsed:Array.isArray(parsed.listings)?parsed.listings:[];}
-      else{const lines=raw.split(/\r?
-/).filter(Boolean);const headers=(lines.shift()||"").split(",").map(v=>v.trim().replace(/^"|"$/g,""));rows=lines.map(line=>{const values=line.match(/("([^"]|"")*"|[^,]*)(,|$)/g)?.map(v=>v.replace(/,$/,"").trim().replace(/^"|"$/g,"").replace(/""/g,'"'))||[];return Object.fromEntries(headers.map((h,i)=>[h,values[i]??""]));});}
+      else{const lines=raw.split(/\\r?\\n/).filter(Boolean);const headers=(lines.shift()||"").split(",").map(v=>v.trim().replace(/^"|"$/g,""));rows=lines.map(line=>{const values=line.match(/("([^"]|"")*"|[^,]*)(,|$)/g)?.map(v=>v.replace(/,$/,"").trim().replace(/^"|"$/g,"").replace(/""/g,'"'))||[];return Object.fromEntries(headers.map((h,i)=>[h,values[i]??""]));});}
       if(!rows.length)throw new Error("File tidak berisi listing valid.");
       const normalized=rows.map(row=>({listing_id:String(row.listing_id??row.listingId??row.id??""),title:String(row.title??row.name??"Untitled listing"),listing_url:String(row.listing_url??row.url??""),shop_name:String(row.shop_name??row.shop??""),image_url:String(row.image_url??row.image??""),price:row.price as string|number,currency:String(row.currency??""),...row})).filter(x=>x.listing_id||x.listing_url) as ScrapedListing[];
       await saveListings(normalized);await loadListings();setNotice(normalized.length+" listing berhasil diimpor.");
