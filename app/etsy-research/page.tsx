@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { ArrowLeft, FileUp, Info, ListFilter, Loader2, Save, Search, ShoppingBag, Play } from "lucide-react";
 import Link from "next/link";
 
 type Mode = "popular" | "newest";
-type ScrapedListing = { listing_id:string; title:string; listing_url:string; shop_name?:string; image_url?:string; price?:string|number; currency?:string; source_mode?:Mode; source_keyword?:string; [key:string]:unknown };
+type ScrapedListing = { id?:string; listing_id:string; title:string; listing_url:string; shop_name?:string; image_url?:string; price?:string|number; currency?:string; source_mode?:Mode; source_keyword?:string; is_selected?:boolean; [key:string]:unknown };
 
 export default function EtsyResearchPage() {
   const [mode,setMode]=useState<Mode>("popular");
@@ -18,7 +18,27 @@ export default function EtsyResearchPage() {
   const [notice,setNotice]=useState("");
   const [fileName,setFileName]=useState("");
   const [scrapedCount,setScrapedCount]=useState(0);
+  const [listings,setListings]=useState<ScrapedListing[]>([]);
+  const [selectedIds,setSelectedIds]=useState<string[]>([]);
+  const [loadingListings,setLoadingListings]=useState(true);
   const activeUrl=mode==="popular"?popularUrl:newestUrl;
+
+  async function loadListings(){
+    const supabase=getSupabaseBrowserClient();if(!supabase){setLoadingListings(false);return;}
+    const {data:{user}}=await supabase.auth.getUser();if(!user){setLoadingListings(false);return;}
+    const {data,error}=await supabase.from("etsy_listings").select("id,listing_id,title,listing_url,shop_name,image_url,price,currency,source_mode,source_keyword,is_selected,raw_data").eq("user_id",user.id).order("created_at",{ascending:false}).limit(200);
+    if(error){setNotice(error.message);}else{const rows=(data||[]) as ScrapedListing[];setListings(rows);setSelectedIds(rows.filter(x=>x.is_selected).map(x=>x.listing_id));}
+    setLoadingListings(false);
+  }
+  useEffect(()=>{void loadListings();},[]);
+  async function toggleSelected(row:ScrapedListing){
+    const supabase=getSupabaseBrowserClient();if(!supabase)return;
+    const {data:{user}}=await supabase.auth.getUser();if(!user)return;
+    const next=!selectedIds.includes(row.listing_id);
+    const {error}=await supabase.from("etsy_listings").update({is_selected:next}).eq("user_id",user.id).eq("listing_id",row.listing_id);
+    if(error){setNotice(error.message);return;}
+    setSelectedIds(current=>next?[...current,row.listing_id]:current.filter(id=>id!==row.listing_id));
+  }
   const pagePreview=useMemo(()=>Array.from({length:Math.min(pages,10)},(_,i)=>{
     const url=new URL(activeUrl);if(keyword.trim())url.searchParams.set("q",keyword.trim());
     url.searchParams.set("order",mode==="popular"?"highest_reviews":"date_desc");
@@ -68,7 +88,7 @@ export default function EtsyResearchPage() {
       else{const lines=raw.split(/\r?\n/).filter(Boolean);const headers=(lines.shift()||"").split(",").map(v=>v.trim().replace(/^"|"$/g,""));rows=lines.map(line=>{const values=line.match(/("([^"]|"")*"|[^,]*)(,|$)/g)?.map(v=>v.replace(/,$/,"").trim().replace(/^"|"$/g,"").replace(/""/g,'"'))||[];return Object.fromEntries(headers.map((h,i)=>[h,values[i]??""]));});}
       if(!rows.length)throw new Error("File tidak berisi listing valid.");
       const normalized=rows.map(row=>({listing_id:String(row.listing_id??row.listingId??row.id??""),title:String(row.title??row.name??"Untitled listing"),listing_url:String(row.listing_url??row.url??""),shop_name:String(row.shop_name??row.shop??""),image_url:String(row.image_url??row.image??""),price:row.price as string|number,currency:String(row.currency??""),...row})).filter(x=>x.listing_id||x.listing_url) as ScrapedListing[];
-      await saveListings(normalized);setNotice(normalized.length+" listing berhasil diimpor.");
+      await saveListings(normalized);await loadListings();setNotice(normalized.length+" listing berhasil diimpor.");
     }catch(e){setNotice(e instanceof Error?e.message:"Gagal mengimpor.");}finally{setBusy(false);}
   }
 
@@ -87,7 +107,7 @@ export default function EtsyResearchPage() {
       </section>
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6"><div className="mb-5 flex items-center gap-2"><ListFilter className="text-emerald-800" size={19}/><h2 className="font-bold">Page preview</h2></div><p className="mb-3 text-xs text-slate-500">Preview URL per halaman.</p><div className="max-h-[330px] space-y-2 overflow-auto">{pagePreview.map((url,i)=><div key={i} className="rounded-lg bg-slate-50 p-3"><p className="mb-1 text-[10px] font-bold uppercase text-slate-400">Page {i+1}</p><p className="break-all text-[11px] leading-5 text-slate-600">{url}</p></div>)}</div><div className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900"><Info size={14} className="mr-1 inline"/>Chrome extension harus terpasang dan aktif. Scraping dimulai dari tombol di aplikasi ini.</div></section>
     </div>
-    <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6"><div className="mb-2 flex items-center gap-2"><ShoppingBag className="text-emerald-800" size={19}/><h2 className="font-bold">Scraping results</h2></div><p className="text-sm text-slate-500">Total listing pada scraping terakhir: {scrapedCount}</p>{notice&&<p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</p>}</section>
+    <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6"><div className="mb-2 flex items-center gap-2"><ShoppingBag className="text-emerald-800" size={19}/><h2 className="font-bold">Scraping results</h2></div><p className="text-sm text-slate-500">Scraping terakhir: {scrapedCount} listing · Tersimpan: {listings.length} · Dipilih: {selectedIds.length}</p>{notice&&<p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</p>}{loadingListings?<p className="mt-5 text-sm text-slate-500">Memuat listing...</p>:listings.length===0?<p className="mt-5 rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-500">Belum ada hasil. Jalankan scraping terlebih dahulu.</p>:<div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{listings.map(row=><article key={row.listing_id} className="overflow-hidden rounded-xl border border-slate-200"><div className="aspect-[4/3] bg-slate-50">{row.image_url?<img src={row.image_url} alt={row.title} className="h-full w-full object-contain"/>:<div className="flex h-full items-center justify-center text-xs text-slate-400">No image</div>}</div><div className="p-3"><label className="flex items-start gap-2"><input type="checkbox" checked={selectedIds.includes(row.listing_id)} onChange={()=>void toggleSelected(row)} className="mt-1"/><span className="line-clamp-2 text-sm font-semibold">{row.title}</span></label><p className="mt-2 truncate text-xs text-slate-500">{row.shop_name||"Unknown shop"} · {row.price??""} {row.currency??""}</p><div className="mt-3 flex items-center justify-between gap-2"><span className="text-[10px] uppercase text-slate-400">{row.source_mode} · {row.source_keyword}</span><a href={row.listing_url} target="_blank" rel="noreferrer" className="text-xs font-semibold text-emerald-800">Open Etsy ↗</a></div></div></article>)}</div>}</section>
     <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6"><div className="mb-2 flex items-center gap-2"><FileUp className="text-emerald-800" size={19}/><h2 className="font-bold">Import JSON / CSV (opsional)</h2></div><label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 px-5 py-8 text-center"><span className="text-sm font-semibold text-slate-700">Choose CSV / JSON file</span><span className="mt-1 text-xs text-slate-400">Import hasil dari sumber data lain</span><input type="file" accept=".csv,.json,application/json,text/csv" className="hidden" disabled={busy} onChange={e=>importFile(e.target.files?.[0])}/></label>{fileName&&<p className="mt-2 text-xs text-slate-500">Selected: {fileName}</p>}</section>
     <p className="py-7 text-center text-xs text-slate-400">Zazzle Automation · Etsy Research</p>
   </div></main>;
