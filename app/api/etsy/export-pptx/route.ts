@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
         breakLine: false,
         fit: "shrink",
         margin: 0,
-        paraSpaceAfterPt: 0,
+        paraSpaceAfter: 0,
         lineSpacingMultiple: 1,
       });
     }
