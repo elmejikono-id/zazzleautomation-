@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { ArrowUpRight, Bell, CheckCircle2, ChevronRight, CircleHelp, Clock3, CloudUpload, FolderOpen, LayoutDashboard, Menu, Package, Palette, Plus, Settings2, Sparkles, Tags, X, LogOut } from "lucide-react";
+import { ArrowUpRight, Bell, CheckCircle2, ChevronRight, CircleHelp, Clock3, CloudUpload, FolderOpen, LayoutDashboard, Menu, Package, Palette, Plus, Settings2, Sparkles, Tags, X, LogOut, Search } from "lucide-react";
 
 const navItems = [
-  { label: "Overview", icon: LayoutDashboard },
+  { label: "Overview", icon: LayoutDashboard },\n  { label: "Etsy Research", icon: Search },
   { label: "Design library", icon: Palette },
   { label: "AI Design Studio", icon: Sparkles },
   { label: "Products", icon: Package },
@@ -29,7 +29,7 @@ export default function Home() {
       <aside className={`fixed inset-y-0 left-0 z-30 flex w-64 flex-col border-r border-emerald-950/10 bg-white px-5 py-6 transition-transform lg:translate-x-0 ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="mb-10 flex items-center justify-between"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-forest text-white"><Sparkles size={21}/></div><div><p className="text-sm font-bold">ZazzleFlow</p><p className="text-xs text-slate-500">Automation studio</p></div></div><button className="lg:hidden" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X size={19}/></button></div>
         <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">Workspace</p>
-        <nav className="space-y-1">{navItems.map(({label,icon:Icon})=><button key={label} onClick={()=>{setMenuOpen(false);if(label==="Design library"){window.location.href="/design-library";return;}if(label==="AI Design Studio"){window.location.href="/ai-studio";return;}setActiveNav(label)}} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition ${activeNav===label?"bg-mint text-forest":"text-slate-500 hover:bg-slate-50"}`}><Icon size={18}/>{label}{label==="Upload queue"&&<span className="ml-auto rounded-full bg-white px-2 py-0.5 text-[10px]">0</span>}</button>)}</nav>
+        <nav className="space-y-1">{navItems.map(({label,icon:Icon})=><button key={label} onClick={()=>{setMenuOpen(false);if(label==="Etsy Research"){window.location.href="/etsy-research";return;}if(label==="Design library"){window.location.href="/design-library";return;}if(label==="AI Design Studio"){window.location.href="/ai-studio";return;}setActiveNav(label)}} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition ${activeNav===label?"bg-mint text-forest":"text-slate-500 hover:bg-slate-50"}`}><Icon size={18}/>{label}{label==="Upload queue"&&<span className="ml-auto rounded-full bg-white px-2 py-0.5 text-[10px]">0</span>}</button>)}</nav>
         <p className="mb-3 mt-9 px-3 text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">System</p>
         <button onClick={()=>setActiveNav("Settings")} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-slate-500 hover:bg-slate-50"><Settings2 size={18}/>Settings</button>
         <div className="mt-auto rounded-2xl bg-canvas p-4"><div className="mb-2 flex items-center gap-2 text-forest"><CircleHelp size={17}/><span className="text-xs font-semibold">Getting started</span></div><p className="text-xs leading-5 text-slate-500">Your workspace is connected. Open AI Design Studio to start a design from a reference.</p><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full w-1/4 rounded-full bg-forest"/></div><p className="mt-2 text-[10px] text-slate-400">Foundation · 1 of 4</p></div>
