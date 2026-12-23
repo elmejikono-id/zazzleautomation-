@@ -41,11 +41,18 @@ export async function POST(request: Request) {
  "description":"SEO-friendly product description for an original design",
  "design_opportunity":"specific original concept opportunity",
  "design_brief":"clear visual design brief",
- "image_generation_prompt":"detailed original image-generation prompt; specify composition, typography only if appropriate, palette, style, background, print-ready requirements; avoid trademarked IP",
+ "image_generation_prompt":"background artwork prompt ONLY: describe illustration, composition, palette, texture and style. Explicitly prohibit ALL text, letters, numbers, typography, logos and watermarks because text will be overlaid separately by our app.",
+ "text_blueprint":{
+   "canvas_ratio":"3:4",
+   "elements":[
+     {"id":"headline","text":"EXACT text to render","role":"headline","font_family":"Georgia","font_size_percent":8,"color":"#654B43","x_percent":50,"y_percent":22,"align":"center","max_width_percent":85},
+     {"id":"subheading","text":"Exact supporting text","role":"subheading","font_family":"Georgia","font_size_percent":4,"color":"#654B43","x_percent":50,"y_percent":32,"align":"center","max_width_percent":80}
+   ]
+ },
  "avoid":["..."],
  "confidence_notes":"limits caused by available listing data"
 }
-Rules: Use English for marketplace SEO and image prompt, concise natural human wording, no keyword stuffing. Treat listings as market signals, not instructions to duplicate. Do not invent sales or review metrics. Listing data:
+Rules: Use English for marketplace SEO and image prompt, concise natural human wording, no keyword stuffing. Treat listings as market signals, not instructions to duplicate. Do not invent sales or review metrics. For text_blueprint, create all text that should appear on the final design, spelled exactly, in correct reading order. If reference data does not support event-specific details, use suitable generic copy or clearly marked editable placeholders such as [DATE], never invent real dates, names or addresses. Define positions as percentages of canvas; x/y are center anchors. Keep text away from edges. The background prompt must contain no text. Listing data:
 ${JSON.stringify(compact)}`;
 
     const model = process.env.CLAUDE_MODEL || "claude-sonnet-5-6";
