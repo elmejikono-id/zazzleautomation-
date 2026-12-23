@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
         color: /^[0-9a-fA-F]{6}$/.test(color) ? color : "333333",
         bold: true,
         align,
-        valign: "mid",
+        valign: "middle",
         breakLine: false,
         fit: "shrink",
         margin: 0,
