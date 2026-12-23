@@ -16,6 +16,10 @@ export default function LoginPage() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
+    if (params.get("recovery") === "1") setMode("reset");
+  }, [params]);
+
+  useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) router.replace(params.get("next") || "/");
