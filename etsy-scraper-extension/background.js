@@ -14,7 +14,23 @@ chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
  if(msg.type==="EXPORT"){chrome.storage.local.get("listings").then(x=>sendResponse(x.listings||[]));return true;}
  if(msg.type==="CLEAR"){chrome.storage.local.set({listings:[]}).then(()=>sendResponse({ok:true}));return true;}
 });
-async function waitTab(id){await new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;chrome.tabs.onUpdated.removeListener(listener);resolve();};const listener=(tabId,info)=>{if(tabId===id&&info.status==="complete")setTimeout(finish,1800);};chrome.tabs.onUpdated.addListener(listener);setTimeout(finish,25000);});}
+async function waitTab(id){
+ const tab=await chrome.tabs.get(id).catch(()=>null);
+ if(tab?.status==="complete"){await sleep(2200);return;}
+ await new Promise((resolve,reject)=>{
+  let done=false;
+  const cleanup=()=>{chrome.tabs.onUpdated.removeListener(listener);clearTimeout(timer);};
+  const finish=()=>{if(done)return;done=true;cleanup();resolve();};
+  const listener=(tabId,info,updatedTab)=>{
+   if(tabId!==id)return;
+   if(info.status==="complete"||updatedTab?.status==="complete"){setTimeout(finish,2200);}
+   if(info.status==="error"){if(done)return;done=true;cleanup();reject(new Error("Halaman Etsy gagal dimuat."));}
+  };
+  const timer=setTimeout(()=>{if(done)return;done=true;cleanup();reject(new Error("Timeout menunggu halaman Etsy. Periksa koneksi atau halaman verifikasi Etsy."));},45000);
+  chrome.tabs.onUpdated.addListener(listener);
+  chrome.tabs.get(id).then(current=>{if(current?.status==="complete")setTimeout(finish,2200);}).catch(()=>{});
+ });
+}
 function extractListings(){
  const out=new Map();
  const cards=document.querySelectorAll('[data-listing-id], li.wt-list-unstyled, .v2-listing-card, [data-search-results] li');
@@ -30,7 +46,7 @@ function extractListings(){
  return [...out.values()];
 }
 async function runScrape(configOverride){
- if(running)return;running=true;state={running:true,progress:0,message:"Memulai scraping...",count:0,logs:[]};notify();
+ if(running)throw new Error("Scraping sedang berjalan. Tunggu proses sebelumnya selesai.");running=true;state={running:true,progress:0,message:"Memulai scraping...",count:0,logs:[]};notify();
  let tabId=null;try{
   const cfg=configOverride||((await chrome.storage.local.get("config")).config)||DEFAULTS;
   const keyword=String(cfg.keyword||"").trim();const pages=Math.max(1,Math.min(50,Number(cfg.pages)||10));if(!keyword)throw new Error("Isi keyword terlebih dahulu.");
