@@ -16,5 +16,16 @@
   },
   "action": {
     "default_title": "Open Etsy Research Scraper"
-  }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://zazzleautomation.vercel.app/*"
+      ],
+      "js": [
+        "app-bridge.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
 }
