@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Zazzle Automation — Etsy Research",
+  "version": "1.0.0",
+  "description": "Ambil data listing dari hasil pencarian Etsy berdasarkan keyword, mode Popular/Newest, dan jumlah halaman.",
+  "permissions": [
+    "tabs",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.etsy.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Open Etsy Research Scraper"
+  }
+}
