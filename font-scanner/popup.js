@@ -8,43 +8,56 @@ button.addEventListener("click",async()=>{
   const host=new URL(tab.url).hostname;
   if(!(host==="canva.com"||host.endsWith(".canva.com")||host==="zazzle.com"||host.endsWith(".zazzle.com")))throw new Error("Buka editor Canva atau Zazzle terlebih dahulu.");
   const [{result}]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:async()=>{
-   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-   const stop=new Set(["all fonts","popular","fonts","font","font size","text","add text","templates","effects","alignment","options","review","design","save & exit","preview","search","searching","font dokumen","terakhir digunakan","font populer","kit merek","unggah font"]);
-   const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=="hidden"&&s.display!=="none";};
-   const collect=()=>{
-    const found=[];
-    for(const e of document.querySelectorAll("button,[role=option],[role=listitem],li,[data-testid],span,div")){
+   const sleep=ms=>new Promise(r=>setTimeout(r,220));
+   const excluded=new Set(["all fonts","popular","fonts","font","font size","text","add text","templates","effects","alignment","options","review","design","save & exit","preview","search","searching","font dokumen","terakhir digunakan","font populer","kit merek","unggah font","bold","italic","delete","duplicate","edit text","help","saved","uploads","zoom out","zoom in","font size","gaya teks","tebal","hapus","duplikat","posisi","alat","aplikasi","media ajaib","template","file","edit","efek"]);
+   const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=="hidden"&&s.display!=="none"&&Number(s.opacity)!==0;};
+   const rect=e=>e.getBoundingClientRect();
+   const leftPanels=[...document.querySelectorAll("*")].filter(e=>{
+    if(!visible(e))return false;
+    const r=rect(e);
+    return e.scrollHeight>e.clientHeight+100&&e.clientHeight>120&&r.left<innerWidth*.32&&r.width>170&&r.width<innerWidth*.34;
+   });
+   leftPanels.sort((a,b)=>{
+    const score=e=>Math.min(e.scrollHeight-e.clientHeight,12000)+Math.min(e.clientHeight,900)*.4;
+    return score(b)-score(a);
+   });
+   const scroller=leftPanels[0]||null;
+   if(!scroller)throw new Error("Panel daftar font tidak terdeteksi. Pastikan panel Font/All Fonts terbuka di sisi kiri.");
+   const panelRect=rect(scroller);
+   const found=new Map();
+   const addFromPanel=()=>{
+    const nodes=[...scroller.querySelectorAll("*")];
+    for(const e of nodes){
      if(!visible(e))continue;
-     if(e.children.length>3)continue;
-     const t=(e.innerText||e.textContent||"").trim().replace(/\\s+/g," ");
-     if(!t||t.length>58||t.length<2||stop.has(t.toLowerCase()))continue;
-     if(t.split(" ").length>5||/[\\n\\r]/.test(t))continue;
-     if(!/[a-zA-ZÀ-ÿ]/.test(t)||/^[-+0-9.,% ]+$/.test(t))continue;
-     const rect=e.getBoundingClientRect();
-     if(rect.left>innerWidth*.65)continue;
-     const parentText=(e.parentElement?.innerText||"").trim();
-     if(parentText.length>220&&e.children.length===0&&t.length>45)continue;
-     found.push(t);
+     const r=rect(e);
+     if(r.width<25||r.height<10||r.left<panelRect.left-2||r.right>panelRect.right+3)continue;
+     if(e.children.length>1)continue;
+     let t=(e.innerText||e.textContent||"").replace(/\s+/g," ").trim();
+     if(!t||t.length>42||t.length<2||excluded.has(t.toLowerCase()))continue;
+     if(/[\n\r]/.test(t)||t.split(" ").length>5)continue;
+     if(!/[A-Za-zÀ-ÿ]/.test(t)||/^[-+0-9.,% ]+$/.test(t))continue;
+     if(/^(AaBb|aAbBcC|abc|sample|preview)/i.test(t))continue;
+     if(/^(\[.*\]|please join|rsvp|venue name|street address)/i.test(t))continue;
+     const ancestor=e.closest('button,[role="option"],[role="listitem"],[role="button"]');
+     if(!ancestor&&e.children.length!==0)continue;
+     const value=t.replace(/\s+(AaBbCc|AaBb|aAbBcC)$/i,"").trim();
+     if(value.length<2||excluded.has(value.toLowerCase()))continue;
+     found.set(value.toLocaleLowerCase(),value);
     }
-    return found;
    };
-   const candidates=[...document.querySelectorAll("*")].filter(e=>{if(!visible(e))return false;const r=e.getBoundingClientRect();return e.scrollHeight>e.clientHeight+80&&e.clientHeight>100&&r.left<innerWidth*.65&&r.width>130&&r.width<innerWidth*.65;});
-   candidates.sort((a,b)=>(b.scrollHeight-b.clientHeight)-(a.scrollHeight-a.clientHeight));
-   const scroller=candidates[0]||null;
-   const original=scroller?.scrollTop||0;
-   const all=new Set(collect());
-   if(scroller){
-    const max=Math.min(scroller.scrollHeight,30000),step=Math.max(120,Math.floor(scroller.clientHeight*.7));
-    for(let y=0;y<=max;y+=step){scroller.scrollTop=y;await sleep(180);collect().forEach(x=>all.add(x));}
-    scroller.scrollTop=original;await sleep(100);
-   }
-   const names=[...all].filter(x=>!stop.has(x.toLowerCase())).sort((a,b)=>a.localeCompare(b));
-   return {url:location.href,title:document.title,platform:location.hostname.includes("canva")?"canva":"zazzle",count:names.length,names,scrollerFound:!!scroller,scannedAt:new Date().toISOString()};
+   const original=scroller.scrollTop;
+   const max=Math.min(scroller.scrollHeight,60000);
+   const step=Math.max(100,Math.floor(scroller.clientHeight*.65));
+   for(let y=0;y<=max;y+=step){scroller.scrollTop=y;await sleep();addFromPanel();}
+   scroller.scrollTop=max;await sleep();addFromPanel();
+   scroller.scrollTop=original;await sleep(100);
+   const names=[...found.values()].sort((a,b)=>a.localeCompare(b));
+   return {schema:"zazzleflow-font-scan-v2",platform:location.hostname.includes("canva")?"canva":"zazzle",url:location.href,title:document.title,count:names.length,names,scrollerFound:true,scannedAt:new Date().toISOString(),note:"DOM candidates from the left font panel; confirm each font can be selected before marking verified."};
   }});
-  if(!result||!result.count)throw new Error("Belum menemukan kandidat font. Pastikan panel All Fonts terbuka dan terlihat.");
-  const blob=new Blob([JSON.stringify({schema:"zazzleflow-font-scan-v1",...result},null,2)],{type:"application/json"});
-  const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=result.platform+"-font-scan.json";a.click();URL.revokeObjectURL(url);
-  status.textContent="Selesai: "+result.count+" kandidat terbaca. File JSON diunduh.\nPlatform: "+result.platform+"\nScrollable panel: "+(result.scrollerFound?"terdeteksi":"tidak terdeteksi");
+  if(!result||!result.count)throw new Error("Tidak ada nama font yang terbaca. Buka tab All Fonts dan coba lagi.");
+  const blob=new Blob([JSON.stringify(result,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=result.platform+"-font-scan-v2.json";a.click();URL.revokeObjectURL(url);
+  status.textContent="Selesai: "+result.count+" kandidat font.\nPlatform: "+result.platform+"\nFile: "+result.platform+"-font-scan-v2.json";
  }catch(e){status.textContent="Gagal: "+e.message;}
  finally{button.disabled=false;}
 });
