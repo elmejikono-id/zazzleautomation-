@@ -1,18 +1,9 @@
 {
   "manifest_version": 3,
   "name": "ZazzleFlow Font Scanner",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Scan visible font menus in Canva and Zazzle and export candidate font lists.",
-  "permissions": [
-    "activeTab",
-    "scripting"
-  ],
-  "host_permissions": [
-    "https://www.canva.com/*",
-    "https://*.zazzle.com/*"
-  ],
-  "action": {
-    "default_popup": "popup.html"
-  },
-  "icons": {}
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": ["https://www.canva.com/*", "https://*.zazzle.com/*"],
+  "action": {"default_popup": "popup.html"}
 }
